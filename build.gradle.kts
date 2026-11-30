@@ -18,8 +18,8 @@ buildscript {
             force("io.netty:netty-resolver:4.2.19.Final")
             force("io.netty:netty-transport-native-unix-common:4.2.19.Final")
             // Logback
-            force("ch.qos.logback:logback-core:1.6.5")
-            force("ch.qos.logback:logback-classic:1.6.5")
+            force("ch.qos.logback:logback-core:1.6.6")
+            force("ch.qos.logback:logback-classic:1.6.6")
             // BouncyCastle
             force("org.bouncycastle:bcprov-jdk18on:1.86")
             force("org.bouncycastle:bcpkix-jdk18on:1.86")
