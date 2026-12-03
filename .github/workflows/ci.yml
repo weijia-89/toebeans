@@ -180,9 +180,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+        uses: gradle/actions/setup-gradle@v6
       - name: Validate wrapper
-        uses: gradle/actions/wrapper-validation@v5
+        uses: gradle/actions/wrapper-validation@v6
       - name: Lint (ktlint + detekt)
         # detekt 2.0.0-alpha.6 is not configuration-cache safe. The repository keeps
         # configuration-cache=true/problems=fail for all other tasks; detekt opts out
