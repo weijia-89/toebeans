@@ -58,7 +58,7 @@ wire = "6.4.5"
 # Okio — forced to 3.17.0 via settings.gradle.kts (CVE-2023-3635). Gradle plugin / macrobench.
 okio = "3.17.0"
 androidx-test-runner = "1.6.2"
-androidx-uiautomator = "2.3.0"
+androidx-uiautomator = "2.4.1"
 # BouncyCastle — pure-Java provider used by :shared backup module for Argon2id key
 # derivation per ADR-0018 § Decision § Library choice. The `bcprov-jdk18on` artifact's
 # package namespace is `org.bouncycastle.*`, which does NOT collide with the Android
