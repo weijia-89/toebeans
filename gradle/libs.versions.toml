@@ -29,7 +29,7 @@ decompose = "3.6.2"
 # Coroutines + datetime
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
-kotlinx-serialization = "1.12.0"
+kotlinx-serialization = "1.13.0"
 # SQLDelight
 sqldelight = "2.4.1"
 # DI
@@ -41,7 +41,7 @@ jacoco = "0.8.12"
 kover = "0.9.11"
 # Test
 turbine = "1.2.1"
-robolectric = "4.17"
+robolectric = "4.18.1"
 junit = "4.13.2"
 androidx-test-ext-junit = "1.2.1"
 espresso-core = "3.6.1"
@@ -66,7 +66,7 @@ androidx-uiautomator = "2.4.1"
 # 1.84 released 2025-05-XX by org.bouncycastle (canonical maintainer, verified via
 # ADR-0018 references). First-seen for the jdk18on artifact line: 2021-04-22 (>30 days
 # per AGENTS.md § Hallucination vigilance).
-bouncycastle = "1.86"
+bouncycastle = "1.87"
 
 [libraries]
 # kotlinx
