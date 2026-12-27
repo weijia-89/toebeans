@@ -122,13 +122,19 @@ jobs:
       - name: Determine SHA range
         id: range
         run: |
+          head="${{ github.sha }}"
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            echo "base=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
-            echo "head=${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
+            base="${{ github.event.pull_request.base.sha }}"
+            head="${{ github.event.pull_request.head.sha }}"
           else
-            echo "base=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
-            echo "head=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+            base="${{ github.event.before }}"
+            if [[ -z "$base" ]]; then
+              # workflow_dispatch has no event.before; compare HEAD with its parent.
+              base="$(git rev-parse --verify "${head}^" 2>/dev/null || echo "4b825dc642cb6eb9a060e54bf8d69288fbee4904")"
+            fi
           fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
       - name: Run vibe-dangerous CI check
         env:
           GITHUB_REF_NAME: ${{ github.event.pull_request.head.ref }}

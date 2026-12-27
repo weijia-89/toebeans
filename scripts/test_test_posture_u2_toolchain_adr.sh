@@ -48,7 +48,7 @@ for fixture in "$GOOD" "$BAD_MAJOR" "$BAD_ADR" "$BAD_TOKEN"; do
     seed_fixture "$fixture"
 done
 
-sed -i '' 's/^agp = "9\.5\.1"/agp = "10.0.0"/' "$BAD_MAJOR/gradle/libs.versions.toml"
+sed -i.bak 's/^agp = "9\.5\.1"/agp = "10.0.0"/' "$BAD_MAJOR/gradle/libs.versions.toml" && rm -f "$BAD_MAJOR/gradle/libs.versions.toml.bak"
 
 cat > "$BAD_ADR/docs/adr/0015-toolchain-compat.md" <<'EOF'
 # ADR-0015: toolchain compatibility
@@ -57,7 +57,7 @@ cat > "$BAD_ADR/docs/adr/0015-toolchain-compat.md" <<'EOF'
 The toolchain is fine forever.
 EOF
 
-sed -i '' 's/AGP advances to 9\.x or beyond; re-evaluate the plugin contract\./A new release arrives./' "$BAD_TOKEN/docs/adr/0015-toolchain-compat.md"
+sed -i.bak 's/AGP advances to 9\.x or beyond; re-evaluate the plugin contract\./A new release arrives./' "$BAD_TOKEN/docs/adr/0015-toolchain-compat.md" && rm -f "$BAD_TOKEN/docs/adr/0015-toolchain-compat.md.bak"
 
 expect_fail() {
     local label="$1" root="$2" needle="$3"

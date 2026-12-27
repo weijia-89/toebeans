@@ -26,6 +26,11 @@ BASE_SHA=$1
 HEAD_SHA=$2
 BRANCH_NAME=${3:-${GITHUB_REF_NAME:-}}
 
+if [[ -z "$BASE_SHA" || -z "$HEAD_SHA" ]]; then
+    echo "ci-vibe-dangerous-check: base and head SHA must be non-empty (base='$BASE_SHA' head='$HEAD_SHA')" >&2
+    exit 2
+fi
+
 # Exemptions for automated/tooling PRs that make procedural changes:
 # - Dependabot version bumps (dependabot/** branches)
 # - Other automated dependency tools
