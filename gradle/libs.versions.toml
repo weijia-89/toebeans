@@ -35,7 +35,7 @@ sqldelight = "2.4.1"
 # DI
 koin = "4.2.2"
 # Lint / format / coverage
-ktlint = "14.2.0"
+ktlint = "15.0.0"
 detekt = "2.0.0-alpha.6"
 jacoco = "0.8.12"
 kover = "0.9.11"
