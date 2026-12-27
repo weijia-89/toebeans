@@ -190,7 +190,7 @@ NEW_OLD_DETEKT="$tmpdir/new-old-detekt"
 seed_old "$OLD"
 seed_new "$NEW"
 seed_new "$NEW_OLD_DETEKT"
-sed -i '' 's/detekt = "2.0.0-alpha.6"/detekt = "1.23.8"/' "$NEW_OLD_DETEKT/gradle/libs.versions.toml"
+sed -i.bak 's/detekt = "2.0.0-alpha.6"/detekt = "1.23.8"/' "$NEW_OLD_DETEKT/gradle/libs.versions.toml" && rm -f "$NEW_OLD_DETEKT/gradle/libs.versions.toml.bak"
 
 # --- Test 1: old layout must FAIL with named messages --------------------
 old_report=$(bash "$SCRIPT" "$OLD" 2>&1) && old_rc=0 || old_rc=$?

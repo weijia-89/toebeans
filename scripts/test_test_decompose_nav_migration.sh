@@ -104,8 +104,8 @@ NEW_BUMPED="$tmpdir/new-bumped"
 seed_old "$OLD"
 seed_new "$NEW"
 seed_new "$NEW_BUMPED"
-sed -i '' 's/android-compile-sdk = "35"/android-compile-sdk = "36"/' \
-    "$NEW_BUMPED/gradle/libs.versions.toml"
+sed -i.bak 's/android-compile-sdk = "35"/android-compile-sdk = "36"/' \
+    "$NEW_BUMPED/gradle/libs.versions.toml" && rm -f "$NEW_BUMPED/gradle/libs.versions.toml.bak"
 
 # --- Test 1: old tree must FAIL with named messages -----------------------
 old_report=$(bash "$SCRIPT" "$OLD" 2>&1) && old_rc=0 || old_rc=$?

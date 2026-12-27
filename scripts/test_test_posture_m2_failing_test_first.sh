@@ -43,9 +43,9 @@ for fixture in "$GOOD" "$NO_CALIBRATION" "$NO_SCHEDULER" "$MIRROR_DRIFT"; do
     seed_fixture "$fixture"
 done
 
-sed -i '' '/calibration\.jsonl/d' "$NO_CALIBRATION/scripts/git-hooks/pre-commit"
-sed -i '' '/core\/scheduler\//d' "$NO_SCHEDULER/scripts/git-hooks/pre-commit"
-sed -i '' '/AndroidManifest/d' "$MIRROR_DRIFT/scripts/ci-vibe-dangerous-check.sh"
+sed -i.bak '/calibration\.jsonl/d' "$NO_CALIBRATION/scripts/git-hooks/pre-commit" && rm -f "$NO_CALIBRATION/scripts/git-hooks/pre-commit.bak"
+sed -i.bak '/core\/scheduler\//d' "$NO_SCHEDULER/scripts/git-hooks/pre-commit" && rm -f "$NO_SCHEDULER/scripts/git-hooks/pre-commit.bak"
+sed -i.bak '/AndroidManifest/d' "$MIRROR_DRIFT/scripts/ci-vibe-dangerous-check.sh" && rm -f "$MIRROR_DRIFT/scripts/ci-vibe-dangerous-check.sh.bak"
 
 expect_fail() {
     local label="$1" root="$2" needle="$3"

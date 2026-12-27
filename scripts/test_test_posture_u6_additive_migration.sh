@@ -64,7 +64,7 @@ cat > "$UNRECORDED/$MIG_DIR/7.sqm" <<'EOF'
 DROP TABLE Pet;
 EOF
 
-sed -i '' '/Migration 4 keeps dose history/d' "$STALE_DOC/docs/ROADMAP.md"
+sed -i.bak '/Migration 4 keeps dose history/d' "$STALE_DOC/docs/ROADMAP.md" && rm -f "$STALE_DOC/docs/ROADMAP.md.bak"
 
 # The stale-entry fixture removes migration 4 and adds an unrecorded replacement,
 # which makes the checked-in record point at a missing file.
