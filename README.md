@@ -4,11 +4,11 @@ Pet medication tracker for Android. Local-only. No cloud, no telemetry, no
 third-party services.
 
 Status: Milestone 1 feature complete, Milestone 1.2 internal beta prep. Bottom
-nav is **Today, Reminders, Pets, Settings, History**. Pets, medications,
+nav is **Today, Med List, Pets, Settings, History**. Pets, medications,
 schedules, and dose events live in SQLDelight (`toebeans.db`) in app-private
-storage. Today logs doses. Reminders lists schedules and opens read-only
-schedule detail. History is a read-only, newest-first 30-day log of dose events
-in every status.
+storage. Today logs doses. Med List lists schedules, grouped by medication,
+and opens read-only schedule detail. History is a read-only, newest-first
+30-day log of dose events in every status.
 
 Dose alarms fire through AlarmManager over a 72-hour horizon. After a reboot,
 `BootReceiver` replays alarms for pending rows in that horizon. Editing a
@@ -48,6 +48,11 @@ bash scripts/manual_qa_boot.sh fresh --open-style-lab
   `yesterday`, `on May 13`, and so on).
 * Read the **History** tab: status, local scheduled time, and whether the alarm
   fired, newest first across every pet.
+* Open a **drug-reference link-out** from a medication row (PR
+  [#185](https://github.com/weijia-89/toebeans/pull/185)).
+* Pick an **app-wide weight unit** in Settings; the medication form
+  preselects the dose unit from your last entry (PR
+  [#187](https://github.com/weijia-89/toebeans/pull/187)).
 * See the static **emergency resources card** on Today and in Settings. It
   carries curated poison-control hotlines that open the dialer and
   find-a-vet guidance, with no-medical-advice framing (PR
@@ -70,10 +75,10 @@ bash scripts/manual_qa_boot.sh fresh --open-style-lab
 On **Today**, tap **Log dose** on the morning row. The dose moves to **Given ✓**
 and the same entry shows under **Logged today**.
 
-The **Reminders** tab lists active schedules. Tap a row for schedule detail
-(phases, dose times, delete). **Settings** has the theme picker, Material You
-toggle, JSON export/import, the emergency resources entry, and a Diagnostics
-card for the local crash log.
+The **Med List** tab lists active schedules, grouped by medication. Tap a row
+for schedule detail (phases, dose times, delete). **Settings** has the theme
+picker, Material You toggle, weight unit, JSON export/import, the emergency
+resources entry, and a Diagnostics card for the local crash log.
 
 If notifications are denied, or a fired dose never showed its notification,
 Today says so: the app records the fire in the database, appends a line to the
@@ -102,22 +107,23 @@ in the dependency graph at all.
 
 ## Stack
 
-Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.5.1, and Gradle 9.9.0. The
+Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.5.3, and Gradle 9.9.2. The
 KMP `shared` module owns domain models and repository contracts; the schedule
 calculator (a pure function from `Schedule` phases to `ScheduledDose` values for
 a window) ships there. SQLDelight 2.4.1 backs on-device storage and Koin wires
-the view models. Reminder firing uses AlarmManager with a WorkManager fallback;
-`DoseAlarmReceiver` looks up the dose, posts the notification, and records the
-ADR-0011 denial audit path. `BootReceiver` re-schedules the 72-hour horizon in
-the receiver process.
+the view models. Reminder firing uses AlarmManager; `DoseAlarmReceiver` looks
+up the dose, posts the notification, and records the ADR-0011 denial audit
+path. `BootReceiver` re-schedules the 72-hour horizon in the receiver process.
 
 The Android app has minSdk 26 (Android 8.0), targetSdk 34, and compileSdk 35.
 
-The shared test suite uses failing tests as specs. Two tests on `main` are red
-by design and pin future work: the vet-visit and vaccine schema
-(#160) and the travel-mode home timezone
-(#161). They are not shipped behavior. See
-[docs/ROADMAP.md](docs/ROADMAP.md) for their status.
+Vet-visit and vaccine schema shipped (migration 5), but no repository or
+owner-entry screen writes those tables yet, and backup export omits them.
+Home timezone persistence shipped (PR
+[#170](https://github.com/weijia-89/toebeans/pull/170)); stay-home schedule
+selection, create-path persistence on Add Pet, first-pet onboarding, and the
+timezone-change receiver remain open. The open list and blocker labels live in
+[docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install for testers
 
@@ -183,15 +189,8 @@ lets you load demo data or start with an empty database.
 
 ## Open questions
 
-- GitHub Actions `ci` and `pr-body-lint` stop before any job starts. The run page
-  says the repository allows actions only from repositories owned by `weijia-89`.
-  A bad action ref was a second defect and has a proposed fix in an open pull request.
-  The operator chose to change the repository setting; local verification is the gate
-  until a fresh GitHub run succeeds.
-- The vet-visit and travel-mode database contract tests are green. Their implementation
-  slices landed, and a local full run reports one case each with zero failures.
-- PR 166 removed the em-dash fitness gate at the operator's direction. Voice
-  consistency now depends on review rather than a mechanical check.
+- Current open work, blocker labels, and the next operator decision live in
+  [docs/ROADMAP.md](docs/ROADMAP.md). The roadmap is the canonical answer.
 
 ## License
 
