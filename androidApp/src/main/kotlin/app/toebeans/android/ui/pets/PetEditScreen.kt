@@ -45,7 +45,6 @@ import app.toebeans.core.data.MedicationRepository
 import app.toebeans.core.data.PetRepository
 import app.toebeans.core.data.ScheduleRepository
 import app.toebeans.core.data.ScheduleWithPhases
-import app.toebeans.core.model.HomeTimezone
 import app.toebeans.core.model.Species
 import app.toebeans.core.notifications.NotificationActuator
 import app.toebeans.core.scheduler.HomeTimezoneRepair
@@ -75,7 +74,6 @@ public fun PetEditScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var zoneText by remember { mutableStateOf("") }
     var repairMessage by remember { mutableStateOf<String?>(null) }
     val petRepository: PetRepository = koinInject()
     val medicationRepository: MedicationRepository = koinInject()
@@ -87,12 +85,12 @@ public fun PetEditScreen(
     LaunchedEffect(petId) {
         if (petId != null) {
             viewModel.load(petId)
-            zoneText = petRepository.getById(petId)?.homeTimezone.orEmpty()
         }
     }
 
-    val trimmedZone = zoneText.trim()
-    val zoneValid = trimmedZone.isEmpty() || HomeTimezone.isValid(trimmedZone)
+    // The zone lives in the ViewModel state so save() persists it on both create and edit.
+    val trimmedZone = state.homeTimezoneText.trim()
+    val zoneValid = state.homeTimezoneValid
 
     suspend fun bundlesForPet(petId: String): List<ScheduleWithPhases> =
         medicationRepository.observeForPet(petId).first().flatMap { med ->
@@ -155,17 +153,8 @@ public fun PetEditScreen(
                     enabled = state.name.isNotBlank() && zoneValid,
                     onClick = {
                         scope.launch {
-                            if (viewModel.save()) {
-                                // PetEditViewModel (out of this slice's scope) does not carry the
-                                // zone field. Re-apply it after its save so an edit never clears it.
-                                if (petId != null) {
-                                    val saved = petRepository.getById(petId)
-                                    if (saved != null) {
-                                        petRepository.upsert(saved.copy(homeTimezone = trimmedZone.ifEmpty { null }))
-                                    }
-                                }
-                                onSaved()
-                            }
+                            // The ViewModel persists homeTimezone with the pet in one upsert.
+                            if (viewModel.save()) onSaved()
                         }
                     },
                     colors =
@@ -234,9 +223,9 @@ public fun PetEditScreen(
             )
 
             OutlinedTextField(
-                value = zoneText,
+                value = state.homeTimezoneText,
                 onValueChange = {
-                    zoneText = it
+                    viewModel.onHomeTimezoneChange(it)
                     repairMessage = null
                 },
                 label = { Text(stringResource(R.string.pet_edit_home_timezone_label)) },

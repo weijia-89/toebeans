@@ -59,6 +59,7 @@ Cases already written in git history, pull request test plans, commit messages, 
 
 - [First launch empty state](manual-qa/cases/first-launch-empty-state.md)
 - [Add a pet](manual-qa/cases/add-pet.md)
+- [Add Pet keeps the typed home timezone](manual-qa/cases/pet-create-home-timezone.md)
 - [Add a medication](manual-qa/cases/add-medication.md)
 - [Add a schedule](manual-qa/cases/add-schedule.md)
 - [Night-dose affirmation](manual-qa/cases/night-dose-affirmation.md)

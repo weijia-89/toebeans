@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.toebeans.android.preferences.WeightUnit
 import app.toebeans.android.util.WeightConverter
 import app.toebeans.core.data.PetRepository
+import app.toebeans.core.model.HomeTimezone
 import app.toebeans.core.model.Pet
 import app.toebeans.core.model.Species
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +48,7 @@ public class PetEditViewModel(
                     weightKgText =
                         pet.weightKg?.let { "%.1f".format(WeightConverter.kgToUnit(it, weightUnit)) } ?: "",
                     notes = pet.notes.orEmpty(),
+                    homeTimezoneText = pet.homeTimezone.orEmpty(),
                 )
         }
     }
@@ -74,6 +76,10 @@ public class PetEditViewModel(
 
     public fun onNotesChange(value: String) {
         _state.update { it.copy(notes = value) }
+    }
+
+    public fun onHomeTimezoneChange(value: String) {
+        _state.update { it.copy(homeTimezoneText = value) }
     }
 
     /**
@@ -127,6 +133,7 @@ public class PetEditViewModel(
                 notes = s.notes.trim().ifEmpty { null },
                 createdAt = existing?.createdAt ?: Clock.System.now(),
                 archivedAt = existing?.archivedAt,
+                homeTimezone = s.homeTimezoneText.trim().ifEmpty { null },
             )
         petRepository.upsert(pet)
         return true
@@ -141,8 +148,19 @@ public data class PetEditUiState(
     public val unit: WeightUnit = WeightUnit.POUNDS,
     public val weightKgText: String = "",
     public val notes: String = "",
+    public val homeTimezoneText: String = "",
     public val nameError: String? = null,
     public val weightError: String? = null,
 ) {
     public val isNew: Boolean get() = petId == null
+
+    /**
+     * ADR-0007 rule the Save gate derives from: the field may be blank (use the device
+     * zone) or a resolvable IANA id; anything else keeps Save disabled.
+     */
+    public val homeTimezoneValid: Boolean
+        get() {
+            val trimmed = homeTimezoneText.trim()
+            return trimmed.isEmpty() || HomeTimezone.isValid(trimmed)
+        }
 }
