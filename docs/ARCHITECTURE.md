@@ -6,8 +6,9 @@ changing it. The voice is descriptive, third person, present tense.
 ## Module map
 
 The app splits cleanly into a Kotlin Multiplatform `shared` module and an
-Android-specific app module. The shared module is currently
-`commonMain`-only; an `iosMain` source set will appear when the iOS app lands.
+Android-specific app module. The shared module carries `commonMain`,
+`androidMain`, and `jvmMain` source sets, plus their tests. iOS is gated off
+(`enableIosTargets=false`), so no `iosMain` source set exists.
 
 ```mermaid
 graph TD
@@ -15,7 +16,7 @@ graph TD
     Pref["Theme preferences<br/>SharedPreferences"]
     Core["Shared core<br/>(KMP commonMain)<br/>models · repos · scheduler"]
     DB[("SQLDelight database<br/>app-private storage")]
-    Notif["Android actuators<br/>AlarmManager · WorkManager · Notifications"]
+    Notif["Android actuators<br/>AlarmManager · Notifications"]
 
     UI --> Core
     UI --> Pref
@@ -35,8 +36,8 @@ likely to change, not a flow step.
 |---|---|---|
 | `core/scheduler/` | The algorithm that turns a `Schedule + Phases` into a list of dose instants. Hides DST handling, phase-boundary arithmetic, and missed-dose detection. | Algorithm details will change as we add PRN dosing, load-then-maintain phases, and snooze handling. UI and persistence should not have to change. |
 | `core/backup/` | The serialization format of the export file and any future encryption details. | The format may rev for new fields. Encryption parameters may rev for stronger key derivation. Callers (Settings UI) only see `export()` and `import()`. |
-| `core/data/` | The query interface to the persistence layer. UI never sees SQL. | Lets us swap implementations: in-memory fakes today, SQLDelight tomorrow, possibly a `commonMain`-shared DB across Android and iOS later. |
-| `androidApp/notifications/` | The mechanics of AlarmManager, WorkManager, and notification-channel lifecycle. OEM-specific battery workarounds will accumulate here. | The rest of the app sees only `NotificationActuator.schedule(dose)`. |
+| `core/data/` | The query interface to the persistence layer. UI never sees SQL. | Lets us swap implementations: SQLDelight repositories are the production bindings, in-memory fakes are the test doubles, and a `commonMain`-shared DB across Android and iOS stays a later option. |
+| `androidApp/notifications/` | The mechanics of AlarmManager and notification-channel lifecycle. OEM-specific battery workarounds will accumulate here. | The rest of the app sees only `NotificationActuator.schedule(dose)`. |
 
 ## Why no ports-and-adapters at v1
 
@@ -79,9 +80,9 @@ sequenceDiagram
 
 ## Reminder-firing path (shipped)
 
-AlarmManager handles exact firing for known doses. WorkManager runs the periodic
-sweep that re-projects the next 72 hours of pending events when the queue gets
-shallow. `BootReceiver` replays alarms for pending rows after a reboot. Deleting
+AlarmManager handles exact firing for known doses. Saving a schedule
+re-projects the next 72 hours of pending events through the actuator.
+`BootReceiver` replays alarms for pending rows after a reboot. Deleting
 a schedule keeps its dose rows; the enriched lookup INNER JOINs Schedule, so an
 orphaned row cannot fire an alarm.
 
@@ -110,7 +111,6 @@ sequenceDiagram
 
     Owner->>Notif: tap Given
     Notif->>DB: status = given, resolved_at = now
-    Notif->>Resched: rescheduleNext72h() if queue is shallow
 ```
 
 ## Threading

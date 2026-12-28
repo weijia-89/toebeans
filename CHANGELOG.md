@@ -17,11 +17,11 @@ large chunk of merged work.
 
 - `loadDemoData` writes the next 72 hours of pending doses and registers those alarms, to arm each demo schedule.
 
-## [0.4.2] - Boot receiver enabled flag test is red on purpose (2026-11-08)
+## [0.4.2] - Boot receiver enabled flag test (2026-11-08)
 
 ### Added
 
-- `BootReceiverManifestEnabledTest` expects `android:enabled="false"` on `.notifications.BootReceiver` to keep the receiver off until the first schedule materializes. The manifest still sets `android:enabled="true"`, so the test is red on purpose.
+- `BootReceiverManifestEnabledTest` expects `android:enabled="false"` on `.notifications.BootReceiver` to keep the receiver off until the first schedule materializes. The manifest change and the green test shipped together in section 0.4.4 (PR [#133](https://github.com/weijia-89/toebeans/pull/133), 2026-11-08); no test is red on `main`.
 
 ## [0.4.3] - Buildscript pins and weekly Dependabot updates ([#133](https://github.com/weijia-89/toebeans/pull/133), 2026-11-08)
 
@@ -82,23 +82,23 @@ large chunk of merged work.
 
 - Settings Data card gains a destructive "Remove demo data" action behind a confirmation dialog. Confirming cancels every pending demo dose alarm through the notification actuator, then deletes the demo schedules, medications, and pets; the database cascades remove the demo phases and dose rows. Removal matches the fixed demo id set (the schema does not tag demo rows, so the set is the honest contract, documented in `DemoDataIds`). A no-op when no demo rows exist. The first-launch dialog does not reappear afterwards. Verified locally: `scripts/verify_before_push.sh` all green, `:androidApp:testDebugUnitTest` 271 passed, `:shared:testDebugUnitTest` 120 passed, `:shared:koverVerify` and `:androidApp:assembleDebug` exit 0, `scripts/test_manual_qa_catalog.sh` exit 0.
 
-## [0.4.12] - Dose-history red test (2026-11-12)
+## [0.4.12] - Dose-history test (2026-11-12)
 
 ### Added
 
-- Red test `DoseHistorySurvivesScheduleDeleteTest` (`:shared:jvmTest`) pins the desired behavior: dose events recorded for a schedule survive `scheduleRepository.delete`. It fails on the current schema for the right reason, because the `DoseEvent.schedule_id` foreign key is `ON DELETE CASCADE` (a behavior pinned green by `SqliteForeignKeysCallbackTest`), while the `DoseEvent.sq` header itself names SET NULL as the intended policy. No implementation ships here: the fix is a schema migration, the product call belongs to the operator, and the pull request is labelled `needs-human-test-review`. `:shared:jvmTest` is red by design (211 tests, exactly the one intended failure); the full suite is not claimed green.
+- Test-as-spec gate `DoseHistorySurvivesScheduleDeleteTest` (`:shared:jvmTest`) pins the desired behavior: dose events recorded for a schedule survive `scheduleRepository.delete`. The red review commit preceded the implementation, per the test-as-spec protocol. Shipped in section 0.4.16 (PR [#165](https://github.com/weijia-89/toebeans/pull/165), 2026-11-22): migration 4 made `DoseEvent.schedule_id` nullable with ON DELETE SET NULL, and the test runs green.
 
-## [0.4.13] - Vet-visit schema red test (2026-11-16)
-
-### Added
-
-- The test-as-spec red gate for the accepted ADR-0020 F5a slice: `VetVisitSchemaContractTest` (jvmTest) pins the desired end state where a pet's vet visits (kind, date, vet clinic, notes) and vaccine records (name, date administered, next-due date) persist and round-trip, and a vaccine rule-pack entry is looked up by (species, age range, regulatory region). It compiles and fails today on exactly the missing `VetVisit`, `Vaccine`, and `VaccinationGiven` tables (211 tests, 1 designed failure; baseline 210 passing). No schema, repository, model, or Gradle change; implementation proceeds only after the human test review of this PR, per the test-as-spec protocol for the vibe-dangerous SQLDelight surface.
-
-## [0.4.14] - Travel-mode homeTimezone red test (2026-11-16)
+## [0.4.13] - Vet-visit schema test (2026-11-16)
 
 ### Added
 
-- The test-as-spec red gate for the ADR-0007 travel-mode remainder (timezone gate, `Pet.homeTimezone` plus the `STAY_HOME_TZ` caller policy): `TravelModeHomeTimezoneContractTest` (jvmTest, package `app.toebeans.core.scheduler` beside the DST rules test) pins the desired end state where a pet with a persisted `home_timezone` and a schedule in `STAY_HOME_TZ` mode computes its doses in the pet's home timezone even when the device timezone changes, simulated through the domain layer (horizon recomputed across a Los Angeles to Tokyo device move, no OS broadcast), with a `FOLLOW_PHONE` divergence pin on the same pet. It compiles and fails today on exactly the missing `Pet.home_timezone` column (212 tests, 2 designed failures: this test plus PR #160's `VetVisitSchemaContractTest`; baseline 211 with 1). No `.sq`, model, scheduler, notification, manifest, or Gradle change; implementation proceeds only after the human test review of this PR, per the test-as-spec protocol for the vibe-dangerous schema surface. ADR-0007 gates G1 and G3 stay out of scope.
+- The test-as-spec gate for the accepted ADR-0020 F5a slice: `VetVisitSchemaContractTest` (jvmTest) pins the desired end state where a pet's vet visits (kind, date, vet clinic, notes) and vaccine records (name, date administered, next-due date) persist and round-trip, and a vaccine rule-pack entry is looked up by (species, age range, regulatory region). Shipped in PR [#168](https://github.com/weijia-89/toebeans/pull/168) (2026-11-22): migration 5 added the `VetVisit`, `Vaccine`, and `VaccinationGiven` tables, and the test runs green.
+
+## [0.4.14] - Travel-mode homeTimezone test (2026-11-16)
+
+### Added
+
+- The test-as-spec gate for the ADR-0007 travel-mode remainder (timezone gate, `Pet.homeTimezone` plus the `STAY_HOME_TZ` caller policy): `TravelModeHomeTimezoneContractTest` (jvmTest, package `app.toebeans.core.scheduler` beside the DST rules test) pins the desired end state where a pet with a persisted `home_timezone` and a schedule in `STAY_HOME_TZ` mode computes its doses in the pet's home timezone even when the device timezone changes, simulated through the domain layer (horizon recomputed across a Los Angeles to Tokyo device move, no OS broadcast), with a `FOLLOW_PHONE` divergence pin on the same pet. Shipped in PR [#170](https://github.com/weijia-89/toebeans/pull/170) (2026-11-22): the `Pet.home_timezone` column, `TimeZonePolicy`, quarantine, and repair landed, and the test runs green. ADR-0007 gates G1 and G3 stay out of scope.
 
 ## [0.4.15] - Emergency resources card (2026-11-16)
 
@@ -117,6 +117,91 @@ large chunk of merged work.
 ### Changed
 
 - PR [#166](https://github.com/weijia-89/toebeans/pull/166) deletes the em-dash fitness gate and its script. Voice consistency is now a review duty instead of a mechanical check. No other gate changed.
+
+## [0.4.18] - Vet-visit schema and home timezone persistence (2026-11-22)
+
+### Added
+
+- **Vet-visit and vaccine schema** ([#168](https://github.com/weijia-89/toebeans/pull/168)): migration 5 adds the `VetVisit`, `Vaccine`, and `VaccinationGiven` tables. `VetVisitSchemaContractTest` runs green.
+- **Travel-mode home timezone** ([#170](https://github.com/weijia-89/toebeans/pull/170)): `Pet.homeTimezone` persists with a `TimeZonePolicy` caller gate, a Pet Edit field, edit-field quarantine, and a repair action for out-of-date zones. `TravelModeHomeTimezoneContractTest` runs green.
+
+### Fixed
+
+- **Medication schema reconciliation** ([#171](https://github.com/weijia-89/toebeans/pull/171)): the `Medication` schema matches the golden migration again.
+
+## [0.4.19] - AGP 9 built-in Kotlin (2026-11-22)
+
+### Changed
+
+- **Built-in Kotlin and new DSL enabled** ([#169](https://github.com/weijia-89/toebeans/pull/169)): the `android.builtInKotlin` and `android.newDsl` opt-outs are gone from `gradle.properties`. AGP 10 removes the opt-outs, so the build now runs on the supported path.
+- **detekt 2 wired into CI** ([#174](https://github.com/weijia-89/toebeans/pull/174)): shared detekt findings are cleared and the CI gate is added. detekt runs with `--no-configuration-cache` because detekt 2 alpha is not configuration-cache safe.
+
+## [0.4.20] - Med List, grouped reminders, dose-time edit (2026-11-22)
+
+### Added
+
+- **Med List rename and grouped reminders** ([#183](https://github.com/weijia-89/toebeans/pull/183)): the Reminders tab is renamed **Med List** and groups reminders by medication.
+- **Dose-time edit and bottom-bar actions** ([#183](https://github.com/weijia-89/toebeans/pull/183)): medication End actions move to a bottom bar, and dose times are editable.
+- **Link-out drug references and weight units** ([#185](https://github.com/weijia-89/toebeans/pull/185)): medication rows link out to a drug-reference source in the browser, and an app-wide weight unit preference lives in Settings.
+- **D7 unit preselection** ([#187](https://github.com/weijia-89/toebeans/pull/187)): the medication form preselects the dose unit with no entry content.
+
+### Fixed
+
+- **Today pet chip** ([#172](https://github.com/weijia-89/toebeans/pull/172)): the pet chip opens the pet page.
+- **Device feedback** ([#189](https://github.com/weijia-89/toebeans/pull/189)): the emergency card shows only hotlines, and dose time picks use a Material3 dialog.
+
+## [0.4.21] - Decompose navigation (2026-11-27)
+
+### Added
+
+- **Decompose shared navigation adopted** ([#190](https://github.com/weijia-89/toebeans/pull/190), [#191](https://github.com/weijia-89/toebeans/pull/191)): the forcing-constraint record and RED gate landed first, then the navigation model replaced ad-hoc navigation, with restored scroll state and hardware back sync. ADR-0023 stays Proposed pending the operator decision.
+
+## [0.4.22] - CI gates and repo hygiene (2026-11-22 to 2026-11-27)
+
+### Added
+
+- **Drug-reference approval gate in CI** ([#192](https://github.com/weijia-89/toebeans/pull/192)): `.github/workflows/ci.yml` runs `scripts/test_drug_reference_approval.sh` and its self-test, and pins every action ref to a real tag.
+- **Five posture fitness functions** ([#194](https://github.com/weijia-89/toebeans/pull/194)).
+- **Real dose-behavior falsifiers** ([#193](https://github.com/weijia-89/toebeans/pull/193)): tests assert real dose behavior with hand-written falsifiers.
+- **Contract parity self-test** ([#175](https://github.com/weijia-89/toebeans/pull/175)).
+- **Tablet device prep** ([#195](https://github.com/weijia-89/toebeans/pull/195)).
+
+### Removed
+
+- **Public repo leftovers** ([#176](https://github.com/weijia-89/toebeans/pull/176)) and **internal records** ([#177](https://github.com/weijia-89/toebeans/pull/177)): safe-to-delete public leftovers are gone; internal records are removed and tester names are anonymized.
+- **Trainer review gate and weekend scheduler kit** ([#178](https://github.com/weijia-89/toebeans/pull/178), [#179](https://github.com/weijia-89/toebeans/pull/179), [#180](https://github.com/weijia-89/toebeans/pull/180)): both are removed, each after a RED absence guard pinned the removal.
+- **Agent hooks moved** ([#188](https://github.com/weijia-89/toebeans/pull/188)): hook content moved out of `.cursor` into `scripts/agent-hooks`; six script headers gained a one-line contract-file note ([#186](https://github.com/weijia-89/toebeans/pull/186)).
+
+## [0.4.23] - Docs truth and ADR records (2026-11-22 to 2026-11-27)
+
+### Added
+
+- **Docs truth wave** ([#167](https://github.com/weijia-89/toebeans/pull/167), [#181](https://github.com/weijia-89/toebeans/pull/181), [#198](https://github.com/weijia-89/toebeans/pull/198)): the repo describes the shipped state, stale public docs are fixed, one-shot artifacts are removed, and the roadmap and follow-ups recovery landed.
+- **ADR records** ([#173](https://github.com/weijia-89/toebeans/pull/173), [#182](https://github.com/weijia-89/toebeans/pull/182), [#196](https://github.com/weijia-89/toebeans/pull/196)): a FOSS library adoption ADR with costed options, on-device vet assist recorded as rejected, and the 2026-11-23 FOSS decisions recorded in ADR-0022.
+- **F-Droid listing docs** ([#184](https://github.com/weijia-89/toebeans/pull/184)): listing docs are prepared and the licence token is aligned.
+
+## [0.4.24] - Dependabot wave 1 (2026-11-30 to 2026-12-11)
+
+### Security
+
+- **Guava 33.8.0-jre** ([#201](https://github.com/weijia-89/toebeans/pull/201)): buildscript bump. The jar is not on the app release classpath.
+
+### Changed
+
+- **gradle/actions 6** ([#199](https://github.com/weijia-89/toebeans/pull/199)).
+- **Gradle minor-patch groups** ([#200](https://github.com/weijia-89/toebeans/pull/200), [#202](https://github.com/weijia-89/toebeans/pull/202)).
+
+## [0.4.25] - Dependabot wave 2 and hosted CI fixes (2026-12-26)
+
+### Changed
+
+- **Gradle 9.9.2 wrapper and 20 gradle minor-patch updates** ([#209](https://github.com/weijia-89/toebeans/pull/209)); the Netty force moves to 4.2.21.Final and stale pins are refreshed.
+- **ktlint 15.0.0** ([#206](https://github.com/weijia-89/toebeans/pull/206), [#210](https://github.com/weijia-89/toebeans/pull/210)).
+- **actions/setup-java 6** ([#204](https://github.com/weijia-89/toebeans/pull/204), [#208](https://github.com/weijia-89/toebeans/pull/208)).
+
+### Fixed
+
+- **Hosted CI self-tests** ([#211](https://github.com/weijia-89/toebeans/pull/211)): self-test scripts use GNU-sed-portable syntax and handle the `workflow_dispatch` range. Main CI runs green.
 
 ## [0.3.0] - Notification denial UX, History tab, rendered UI tests (2026-10)
 

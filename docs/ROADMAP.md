@@ -5,7 +5,7 @@ A milestone names who can use the app without a broken path.
 This file is the canonical answer to what is feasible now.
 When a chat claim and this file disagree, this file wins.
 
-Last updated: 2026-11-22. Current milestone: Milestone 1.2.
+Last updated: 2026-12-27. Current milestone: Milestone 1.2.
 
 ## Milestone 1.2: Internal beta (current)
 
@@ -18,12 +18,16 @@ History: [#134](https://github.com/weijia-89/toebeans/pull/134) replaces the Pla
 
 | Item | Tier | Status |
 |---|---|---|
-| AGP 9.5.1 is live on the Gradle 9.9.0 wrapper. Built-in Kotlin and the KMP Android library plugin are the follow-up before AGP 10 removes the opt-outs. Local verify is green. | vibe-dangerous | Shipped in the 2026-11-22 build wave |
-| Vet-visit and vaccine schema (ADR-0020 F5a). The schema, migration, and `VetVisitSchemaContractTest` are in main; one jvmTest case runs green with zero failures. | vibe-dangerous | Shipped in the 2026-11-22 schema wave |
-| Travel-mode homeTimezone (ADR-0007 timezone gate). The column, caller policy, and `TravelModeHomeTimezoneContractTest` are in main; one jvmTest case runs green with zero failures. ADR-0007 gates G1 and G3 stay out of scope. | vibe-dangerous | Shipped in the 2026-11-22 timezone wave |
-| Dose history vs schedule delete. Operator decision 2026-11-22: history is kept. Migration 4 makes `DoseEvent.schedule_id` nullable with ON DELETE SET NULL, so given and pending dose rows survive schedule deletion. The fire path INNER JOINs Schedule, so an orphaned row is invisible to the receiver and its alarm is cancelled. Medication deletion still cascades, so Remove demo data keeps clearing demo rows. `DoseHistorySurvivesScheduleDeleteTest` and `DoseEventMigrationSafetyTest` pin both properties. | vibe-dangerous | Shipped in [#165](https://github.com/weijia-89/toebeans/pull/165), 2026-11-22 |
-| GitHub Actions `ci` and `pr-body-lint` stop before any job starts. The run page states that the repository allows only actions from repositories owned by `weijia-89`. CodeQL and Dependency Submission succeed, so this is not an account-wide billing block. A bad action ref was a second defect and has a proposed fix in an open pull request. The operator chose to change the repository setting; local verification stays the gate until a fresh GitHub run succeeds. | n/a | blocked-operator-approval |
-| F-Droid tester channel for the operator and two private testers. Tutorial: `docs/fdroid-tester-tutorial.md`. This run does not publish a release. | n/a | blocked-operator-runtime |
+| F-Droid tester channel for the operator and two private testers. Tutorial: `docs/fdroid-tester-tutorial.md`. This is Milestone 1.2's gate: the listing and the day-14 read both depend on it. This run does not publish a release. | n/a | blocked-operator-runtime |
+| Timezone-change receiver. No receiver handles `ACTION_TIMEZONE_CHANGED` or `ACTION_TIME_CHANGED`, so a phone zone or clock change leaves alarms on old instants until a reboot or a later save. | vibe-dangerous | blocked-operator-approval |
+| Stay-home schedule control. `AnchorMode.STAY_HOME_TZ` exists, but Schedule Create and the Unified Medication screen offer only `FOLLOW_PHONE` and `ELAPSED_INTERVAL`, so a stored home zone does not change `FOLLOW_PHONE` alarms. Spec may touch re-materialization. | vibe-dangerous | needs-spec |
+| Add Pet drops the home timezone typed on the create form; Save persists it only for an existing pet. Fix in flight on branch `pet-create-zone`, unmerged. | vibe-safe | in flight, unmerged |
+| Vet-visit repository and UI. `VetVisit`, `Vaccine`, and `VaccinationGiven` schema shipped in [#168](https://github.com/weijia-89/toebeans/pull/168), but no repository or owner-entry UI writes the tables. | vibe-safe | needs-spec |
+| F5a backup of vet tables. `BackupExport` is schema v3 and covers pets, medications, schedules, phases, and dose events; it omits `VetVisit`, `Vaccine`, and `VaccinationGiven`. | vibe-dangerous | needs-spec |
+| First-pet timezone onboarding. The onboarding screen is absent; product copy and G3 owner research are open. | vibe-safe | blocked-operator-product |
+| ADR-0020 F5b first vaccine rule pack. No first vaccine rule pack exists under `shared/src/commonMain/resources`. | vibe-careful | blocked-operator-approval |
+| ADR-0020 F5c vaccine reminder scheduler. The scheduler is absent and depends on F5b. | vibe-dangerous | blocked-agent-dependency |
+| ADR-0023 Decompose acceptance. Decompose navigation shipped in [#190](https://github.com/weijia-89/toebeans/pull/190) and [#191](https://github.com/weijia-89/toebeans/pull/191); ADR-0023 status remains Proposed with the operator decision pending. | vibe-careful | blocked-operator-approval |
 | Public F-Droid listing. The operator files the fdroiddata merge request later. This run does not file it. | n/a | blocked-operator-runtime |
 | Day-14 adoption read. The developer reads the soak log in `docs/soak-test-protocol.md`. The app does not collect analytics. | n/a | blocked-operator-runtime |
 
@@ -31,17 +35,8 @@ Not this run.
 ADR-0007 G1 and G3 stay in `docs/issues/v0.1-followups.md` item 2.
 Argon2id stays unwired until an ADR-0016 v2 trigger.
 
-`VetVisitSchemaContractTest` and `TravelModeHomeTimezoneContractTest` run green
-in a local full run, one case each with zero failures. Their earlier red state was
-part of the 2026-11-22 test-first wave and is no longer current.
-
-GitHub Actions `ci` and `pr-body-lint` stop before any job starts because of the
-repository action-owner policy. Local verification is the current gate until a
-fresh GitHub run succeeds.
-
-The drug-reference approval gate runs in `scripts/verify_before_push.sh` but is
-not wired into `.github/workflows/ci.yml`. Adding it touches a review-gated
-workflow and waits for an operator decision.
+The drug-reference approval gate runs in `scripts/verify_before_push.sh` and in
+`.github/workflows/ci.yml` ([#192](https://github.com/weijia-89/toebeans/pull/192)).
 
 ### Shipped
 
@@ -74,6 +69,19 @@ workflow and waits for an operator decision.
 | Settings "Remove demo data" affordance: one confirmed action cancels pending demo alarms and deletes the demo pets, medications, schedules, and dose history by the fixed demo id set | [PR 154](https://github.com/weijia-89/toebeans/pull/154) | 2026-11-11 |
 | Emergency resources card on Today plus a Settings entry: static curated poison-control hotlines with ACTION_DIAL, find-a-vet guidance text, and no-medical-advice framing (no AI, no dynamic content, per ADR-0019) | [PR 159](https://github.com/weijia-89/toebeans/pull/159) | 2026-11-16 |
 | Em-dash fitness gate removed. Voice consistency stays a review duty; no gate enforces it. | [#166](https://github.com/weijia-89/toebeans/pull/166) | 2026-11-22 |
+| Dose history survives schedule delete. Migration 4 makes `DoseEvent.schedule_id` nullable with ON DELETE SET NULL; given and pending rows survive schedule deletion, and the INNER JOIN fire path cancels an orphaned row's alarm. `DoseHistorySurvivesScheduleDeleteTest` and `DoseEventMigrationSafetyTest` pin both properties. | [#165](https://github.com/weijia-89/toebeans/pull/165) | 2026-11-22 |
+| Vet-visit and vaccine schema (ADR-0020 F5a): migration 5 adds `VetVisit`, `Vaccine`, and `VaccinationGiven`; `VetVisitSchemaContractTest` runs green | [#168](https://github.com/weijia-89/toebeans/pull/168) | 2026-11-22 |
+| Travel-mode homeTimezone persistence: `Pet.homeTimezone` column, `TimeZonePolicy`, Pet Edit field, quarantine, and repair; `TravelModeHomeTimezoneContractTest` runs green | [#170](https://github.com/weijia-89/toebeans/pull/170) | 2026-11-22 |
+| Medication schema reconciled with the golden migration | [#171](https://github.com/weijia-89/toebeans/pull/171) | 2026-11-22 |
+| AGP built-in Kotlin and new DSL enabled (the AGP 10 forcing function is handled); detekt 2 findings cleared and wired into CI | [#169](https://github.com/weijia-89/toebeans/pull/169), [#174](https://github.com/weijia-89/toebeans/pull/174) | 2026-11-22 |
+| Med List tab rename and grouped reminders, medication End actions on a bottom bar, dose-time edit, Today pet chip fix | [#172](https://github.com/weijia-89/toebeans/pull/172), [#183](https://github.com/weijia-89/toebeans/pull/183) | 2026-11-22 |
+| Link-out drug references and app-wide weight unit preference, D7 narrow unit preselection, emergency card shows only hotlines, dose time picks use a Material3 dialog | [#185](https://github.com/weijia-89/toebeans/pull/185), [#187](https://github.com/weijia-89/toebeans/pull/187), [#189](https://github.com/weijia-89/toebeans/pull/189) | 2026-11-22 |
+| Decompose shared navigation adopted; ADR-0023 forcing-constraint record and RED gate landed first | [#190](https://github.com/weijia-89/toebeans/pull/190), [#191](https://github.com/weijia-89/toebeans/pull/191) | 2026-11-22 to 2026-11-27 |
+| Contract parity RED self-test; docs recovery for roadmap and follow-ups | [#175](https://github.com/weijia-89/toebeans/pull/175), [#198](https://github.com/weijia-89/toebeans/pull/198) | 2026-11-22 to 2026-11-27 |
+| Repo hygiene: public leftovers removed, internal records removed and tester names anonymized, trainer review gate and weekend scheduler kit removed with RED absence guards, agent hooks moved to `scripts/agent-hooks`, contract-file notes in six script headers | [#176](https://github.com/weijia-89/toebeans/pull/176), [#177](https://github.com/weijia-89/toebeans/pull/177), [#178](https://github.com/weijia-89/toebeans/pull/178), [#179](https://github.com/weijia-89/toebeans/pull/179), [#180](https://github.com/weijia-89/toebeans/pull/180), [#186](https://github.com/weijia-89/toebeans/pull/186), [#188](https://github.com/weijia-89/toebeans/pull/188) | 2026-11-22 |
+| CI fixes and gates: action refs pinned, drug-reference approval gate wired into CI, five posture fitness functions, real dose-behavior falsifiers, tablet device prep, ADR-0022 decisions recorded | [#192](https://github.com/weijia-89/toebeans/pull/192), [#193](https://github.com/weijia-89/toebeans/pull/193), [#194](https://github.com/weijia-89/toebeans/pull/194), [#195](https://github.com/weijia-89/toebeans/pull/195), [#196](https://github.com/weijia-89/toebeans/pull/196) | 2026-11-22 to 2026-11-27 |
+| Docs truth wave: repo describes shipped state, ADR-0019 folded in, stale public docs fixed, on-device vet assist rejected, F-Droid listing docs and licence token aligned | [#167](https://github.com/weijia-89/toebeans/pull/167), [#173](https://github.com/weijia-89/toebeans/pull/173), [#181](https://github.com/weijia-89/toebeans/pull/181), [#182](https://github.com/weijia-89/toebeans/pull/182), [#184](https://github.com/weijia-89/toebeans/pull/184) | 2026-11-22 |
+| Dependabot and hosted CI fixes: gradle/actions 6, gradle minor-patch groups, Guava 33.8.0-jre, setup-java 6, ktlint 15.0.0, Gradle 9.9.2 wrapper with refreshed pins, GNU-sed-portable self-tests | [#199](https://github.com/weijia-89/toebeans/pull/199), [#200](https://github.com/weijia-89/toebeans/pull/200), [#201](https://github.com/weijia-89/toebeans/pull/201), [#202](https://github.com/weijia-89/toebeans/pull/202), [#204](https://github.com/weijia-89/toebeans/pull/204), [#206](https://github.com/weijia-89/toebeans/pull/206), [#208](https://github.com/weijia-89/toebeans/pull/208), [#209](https://github.com/weijia-89/toebeans/pull/209), [#210](https://github.com/weijia-89/toebeans/pull/210), [#211](https://github.com/weijia-89/toebeans/pull/211) | 2026-11-30 to 2026-12-26 |
 
 ## History
 
