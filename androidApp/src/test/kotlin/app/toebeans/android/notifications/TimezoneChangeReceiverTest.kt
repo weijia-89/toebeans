@@ -23,6 +23,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlarmManager
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -121,9 +122,29 @@ class TimezoneChangeReceiverTest {
             scheduledAtMillis = oldMillis,
         )
         armAlarmFor(doseId = doseId, triggerAtMillis = oldMillis)
+        assertFixtureBeforeBroadcast(oldMillis, newMillis, doseId)
 
-        // Fixture guards: the phone holds exactly one alarm at the old-zone instant, the
-        // pending row matches it, and the two zones genuinely differ on the seeded date.
+        // Simulate the OS: the device zone changes, then the system broadcasts
+        // ACTION_TIMEZONE_CHANGED. EXTRA_TIMEZONE carries the new zone id; changing
+        // the JVM default zone models the changed device zone for code reading it.
+        TimeZone.setDefault(TimeZone.getTimeZone(NEW_ZONE))
+        context.sendBroadcast(
+            Intent(Intent.ACTION_TIMEZONE_CHANGED).putExtra(Intent.EXTRA_TIMEZONE, NEW_ZONE.id),
+        )
+
+        assertHorizonReanchored(newMillis, oldMillis, doseDate)
+        assertAlarmsReplaced(oldMillis, newMillis)
+    }
+
+    /**
+     * Fixture guards: the phone holds exactly one alarm at the old-zone instant, the
+     * pending row matches it, and the two zones genuinely differ on the seeded date.
+     */
+    private fun assertFixtureBeforeBroadcast(
+        oldMillis: Long,
+        newMillis: Long,
+        doseId: String,
+    ) {
         val alarmsBefore = shadowOf(alarmManager).scheduledAlarms
         assertEquals("fixture: exactly one alarm armed for the pending dose", 1, alarmsBefore.size)
         assertEquals(
@@ -142,17 +163,14 @@ class TimezoneChangeReceiverTest {
             oldMillis,
             newMillis,
         )
+    }
 
-        // Simulate the OS: the device zone changes, then the system broadcasts
-        // ACTION_TIMEZONE_CHANGED. On a device the intent carries the new zone id in
-        // EXTRA_TIMEZONE; changing the JVM default zone models the changed device zone for
-        // code that reads the current zone.
-        TimeZone.setDefault(TimeZone.getTimeZone(NEW_ZONE))
-        context.sendBroadcast(
-            Intent(Intent.ACTION_TIMEZONE_CHANGED).putExtra(Intent.EXTRA_TIMEZONE, NEW_ZONE.id),
-        )
-
-        // Contract 1: the 72-hour pending horizon is re-materialized for the new zone.
+    /** Contract 1: the 72-hour pending horizon is re-materialized for the new zone. */
+    private fun assertHorizonReanchored(
+        newMillis: Long,
+        oldMillis: Long,
+        doseDate: LocalDate,
+    ) {
         val pendingMillisForSchedule =
             database.doseEventQueries
                 .selectAllDoseEvents()
@@ -169,8 +187,13 @@ class TimezoneChangeReceiverTest {
                 "pending horizon held $pendingMillisForSchedule",
             !pendingMillisForSchedule.contains(oldMillis),
         )
+    }
 
-        // Contract 2: pending AlarmManager alarms are replaced for the new zone.
+    /** Contract 2: pending AlarmManager alarms are replaced for the new zone. */
+    private fun assertAlarmsReplaced(
+        oldMillis: Long,
+        newMillis: Long,
+    ) {
         val alarmTriggersAfter =
             shadowOf(alarmManager).scheduledAlarms.map { it.triggerAtTime }
         assertTrue(
