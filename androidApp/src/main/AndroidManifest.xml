@@ -77,5 +77,18 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- ADR-0007: re-materializes the 72-hour dose horizon and pending alarms when the
+             device timezone changes. ACTION_TIMEZONE_CHANGED is exempt from Android 8+
+             implicit-broadcast limits, so an intent-filter alone suffices; no new permission.
+             exported="false" restricts delivery to system broadcasts (no app-to-app trigger). -->
+        <receiver
+            android:name=".notifications.TimezoneChangeReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

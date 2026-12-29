@@ -3,6 +3,7 @@ package app.toebeans.android.notifications
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
 import androidx.core.app.NotificationManagerCompat
 import app.toebeans.android.ToebeansApp
 import app.toebeans.android.data.SqliteForeignKeysCallback
@@ -33,13 +34,11 @@ import java.util.TimeZone
  * Test-as-spec for the `ACTION_TIMEZONE_CHANGED` receiver slice (ADR-0007 G2; ROADMAP open
  * gap "timezone-change receiver").
  *
- * **RED BY DESIGN on origin/main.** No receiver handles `ACTION_TIMEZONE_CHANGED`, so a phone
- * zone change leaves `FOLLOW_PHONE` alarms on the old zone's instants until reboot or the next
- * schedule save. Dispatch goes through the OS path ([Context.sendBroadcast]) so the failure
- * here is behavioral: nothing handles the broadcast, and the horizon and alarm assertions
- * below fail.
+ * Landed red in PR #215; the receiver implementation in `TimezoneChangeReceiver` turns it
+ * green. Dispatch goes through the OS path ([Context.sendBroadcast]) and idles the paused
+ * main looper so the matched receiver runs before the assertions below.
  *
- * **Contract the future receiver must satisfy:**
+ * **Contract the receiver must satisfy:**
  * 1. The pending 72-hour dose horizon is re-materialized for the new device zone.
  *    `FOLLOW_PHONE` doses keep their local wall-clock date and time; their UTC instants move
  *    to the new zone's offset (the wall-clock semantics of DefaultScheduleCalculator).
@@ -54,8 +53,8 @@ import java.util.TimeZone
  * place, or delete pending rows and re-project the horizon, as HomeTimezoneRepair does):
  * the pending horizon must contain the new-zone instant and must not contain the old one.
  *
- * Per AGENTS.md vibe-dangerous protocol: implementation waits for human review of this test
- * signature. Do not extend coverage or implement the receiver without that review.
+ * Per AGENTS.md vibe-dangerous protocol: the operator reviewed this test signature on
+ * 2026-12-28 before implementation. Keep the assertions unchanged.
  */
 @Suppress("DEPRECATION")
 @RunWith(RobolectricTestRunner::class)
@@ -131,6 +130,9 @@ class TimezoneChangeReceiverTest {
         context.sendBroadcast(
             Intent(Intent.ACTION_TIMEZONE_CHANGED).putExtra(Intent.EXTRA_TIMEZONE, NEW_ZONE.id),
         )
+        // Robolectric defaults to PAUSED looper mode: sendBroadcast queues the matched
+        // receiver on the main looper, so idle it before asserting on the receiver's work.
+        shadowOf(Looper.getMainLooper()).idle()
 
         assertHorizonReanchored(newMillis, oldMillis, doseDate)
         assertAlarmsReplaced(oldMillis, newMillis)
