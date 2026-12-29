@@ -25,6 +25,8 @@ buildscript {
             force("org.bouncycastle:bcpkix-jdk18on:1.87")
             force("org.bouncycastle:bcutil-jdk18on:1.87")
             force("com.google.guava:guava:33.8.0-jre")
+            // Dependabot alert 76: commons-compress pulls commons-lang3 3.16.0 (uncontrolled recursion).
+            force("org.apache.commons:commons-lang3:3.18.0")
             force("org.freemarker:freemarker:2.3.35")
         }
     }
