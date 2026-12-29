@@ -201,7 +201,29 @@ large chunk of merged work.
 
 ### Fixed
 
-- **Hosted CI self-tests** ([#211](https://github.com/weijia-89/toebeans/pull/211)): self-test scripts use GNU-sed-portable syntax and handle the `workflow_dispatch` range. Main CI runs green.
+- **Hosted CI self-tests** ([#211](https://github.com/weijia-89/toebeans/pull/211)): self-test scripts use GNU-sed-portable syntax and handle the `workflow_dispatch` range. Main CI ran green at that head.
+
+## [0.4.26] - Gradle 9.9.3, docs truth, and timezone-change red test (2026-12-28)
+
+### Changed
+
+- **Gradle 9.9.3 wrapper** ([#212](https://github.com/weijia-89/toebeans/pull/212)): the wrapper moves from 9.9.2 to 9.9.3.
+- **Docs truth sync** ([#213](https://github.com/weijia-89/toebeans/pull/213)): README, CHANGELOG, ROADMAP, follow-ups, and ARCHITECTURE describe the shipped state at `19d7c01`.
+
+### Added
+
+- **Add Pet home timezone on create** ([#214](https://github.com/weijia-89/toebeans/pull/214)): Add Pet saves the `homeTimezone` typed on the create form. `PetEditViewModelHomeTimezoneTest` pins the save path, and `docs/manual-qa/cases/pet-create-home-timezone.md` records the device check.
+- **Timezone-change receiver red test** ([#215](https://github.com/weijia-89/toebeans/pull/215)): `TimezoneChangeReceiverTest` pins alarm re-registration for `ACTION_TIMEZONE_CHANGED`. The test landed red in this PR and turned green when the receiver merged in 0.4.27. Full local verify failed on that single designed assertion, with 338 Android app tests and 1 failure.
+
+## [0.4.27] - Timezone-change receiver and commons-lang3 force (2026-12-29)
+
+### Added
+
+- **Timezone-change receiver** ([#217](https://github.com/weijia-89/toebeans/pull/217)): `TimezoneChangeReceiver` handles `ACTION_TIMEZONE_CHANGED` and re-materializes the 72-hour dose horizon in the new device zone, turning the reviewed `TimezoneChangeReceiverTest` from #215 green. The receiver is registered in the manifest with `exported="false"` and no new permission. `ACTION_TIME_CHANGED` (manual clock edits) remains open.
+
+### Security
+
+- **commons-lang3 3.18.0 buildscript force** ([#216](https://github.com/weijia-89/toebeans/pull/216)): clears Dependabot alert 76. The jar is buildscript-only and not on the app runtime classpath.
 
 ## [0.3.0] - Notification denial UX, History tab, rendered UI tests (2026-10)
 

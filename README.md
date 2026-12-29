@@ -40,7 +40,8 @@ bash scripts/manual_qa_boot.sh fresh --open-style-lab
 * Add pets with weight and birthdate, plus a free-text notes field.
 * Add medications underneath each pet.
 * Define a schedule from a medication row (start date, dose times, doses per
-  day), and edit an existing schedule without losing its dose history.
+  day), and edit dose times on an existing schedule without losing its dose
+  history.
 * On **Today**, tap **Log dose** on a due row to record that dose.
 * On a pet's detail screen, tap **Log dose now** on a medication row (the same
   underlying dose log).
@@ -107,7 +108,7 @@ in the dependency graph at all.
 
 ## Stack
 
-Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.5.3, and Gradle 9.9.2. The
+Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.5.3, and Gradle 9.9.3. The
 KMP `shared` module owns domain models and repository contracts; the schedule
 calculator (a pure function from `Schedule` phases to `ScheduledDose` values for
 a window) ships there. SQLDelight 2.4.1 backs on-device storage and Koin wires
@@ -120,9 +121,15 @@ The Android app has minSdk 26 (Android 8.0), targetSdk 34, and compileSdk 35.
 Vet-visit and vaccine schema shipped (migration 5), but no repository or
 owner-entry screen writes those tables yet, and backup export omits them.
 Home timezone persistence shipped (PR
-[#170](https://github.com/weijia-89/toebeans/pull/170)); stay-home schedule
-selection, create-path persistence on Add Pet, first-pet onboarding, and the
-timezone-change receiver remain open. The open list and blocker labels live in
+[#170](https://github.com/weijia-89/toebeans/pull/170)), and Add Pet saves the
+home timezone typed on the create form (PR
+[#214](https://github.com/weijia-89/toebeans/pull/214)). `TimezoneChangeReceiver`
+handles `ACTION_TIMEZONE_CHANGED` and re-materializes the 72-hour dose horizon
+(PR [#217](https://github.com/weijia-89/toebeans/pull/217)); the reviewed
+`TimezoneChangeReceiverTest` landed in PR
+[#215](https://github.com/weijia-89/toebeans/pull/215). Stay-home schedule
+selection, first-pet onboarding, and manual clock-change handling
+(`ACTION_TIME_CHANGED`) remain open. The open list and blocker labels live in
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install for testers
