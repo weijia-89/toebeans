@@ -24,12 +24,13 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * Re-materializes the 72-hour dose horizon when the device timezone changes (ADR-0007).
+ * Re-materializes the 72-hour dose horizon when the device timezone changes or the user
+ * manually edits the clock (ADR-0007).
  *
  * Schedules whose resolved zone follows the device zone have their pending dose rows and
- * AlarmManager entries replaced with wall-clock slots in the new zone. Schedules anchored to
- * `STAY_HOME_TZ` or `ELAPSED_INTERVAL` keep their existing rows and alarms; quarantined pets
- * are left unchanged, matching the UI repair gate.
+ * AlarmManager entries replaced with wall-clock slots in the device zone. Schedules anchored
+ * to `STAY_HOME_TZ` or `ELAPSED_INTERVAL` keep their existing rows and alarms; quarantined
+ * pets are left unchanged, matching the UI repair gate.
  *
  * Runs synchronously on the receiver thread via SQLDelight, like [BootReceiver]; no Koin graph
  * or network access in the broadcast path.
@@ -39,7 +40,9 @@ public class TimezoneChangeReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        if (intent.action != Intent.ACTION_TIMEZONE_CHANGED) return
+        if (intent.action != Intent.ACTION_TIMEZONE_CHANGED && intent.action != Intent.ACTION_TIME_CHANGED) {
+            return
+        }
         runBlocking {
             rematerializeForDeviceZone(context.applicationContext)
         }

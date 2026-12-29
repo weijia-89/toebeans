@@ -225,6 +225,12 @@ large chunk of merged work.
 
 - **commons-lang3 3.18.0 buildscript force** ([#216](https://github.com/weijia-89/toebeans/pull/216)): clears Dependabot alert 76. The jar is buildscript-only and not on the app runtime classpath.
 
+## [0.4.28] - Manual clock-change handling (2026-12-29)
+
+### Added
+
+- **`ACTION_TIME_CHANGED` receiver support**: `TimezoneChangeReceiver` now accepts manual clock edits (`android.intent.action.TIME_SET`) alongside `ACTION_TIMEZONE_CHANGED` and re-materializes the 72-hour dose horizon, preserving non-target schedules and non-pending rows. `TimezoneChangeReceiverPolicyTest` pins the remaining receiver branches, manual clock handling, and the `exported="false"` manifest contract with both actions. Verified on branch `feat/time-change-receiver`; merges with its pull request.
+
 ## [0.3.0] - Notification denial UX, History tab, rendered UI tests (2026-10)
 
 ### Added

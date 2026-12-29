@@ -79,7 +79,8 @@
         </receiver>
 
         <!-- ADR-0007: re-materializes the 72-hour dose horizon and pending alarms when the
-             device timezone changes. ACTION_TIMEZONE_CHANGED is exempt from Android 8+
+             device timezone changes or the user edits the clock manually. ACTION_TIME_CHANGED
+             is the TIME_SET broadcast. Both are system broadcasts exempt from Android 8+
              implicit-broadcast limits, so an intent-filter alone suffices; no new permission.
              exported="false" restricts delivery to system broadcasts (no app-to-app trigger). -->
         <receiver
@@ -88,6 +89,7 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
     </application>
