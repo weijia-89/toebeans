@@ -213,7 +213,17 @@ large chunk of merged work.
 ### Added
 
 - **Add Pet home timezone on create** ([#214](https://github.com/weijia-89/toebeans/pull/214)): Add Pet saves the `homeTimezone` typed on the create form. `PetEditViewModelHomeTimezoneTest` pins the save path, and `docs/manual-qa/cases/pet-create-home-timezone.md` records the device check.
-- **Timezone-change receiver red test** ([#215](https://github.com/weijia-89/toebeans/pull/215)): `TimezoneChangeReceiverTest` pins alarm re-registration for `ACTION_TIMEZONE_CHANGED`. The test stays red until the receiver implementation merges; the receiver is not shipped. Full local verify exits 1 on that single designed assertion, with 338 Android app tests and 1 failure.
+- **Timezone-change receiver red test** ([#215](https://github.com/weijia-89/toebeans/pull/215)): `TimezoneChangeReceiverTest` pins alarm re-registration for `ACTION_TIMEZONE_CHANGED`. The test landed red in this PR and turned green when the receiver merged in 0.4.27. Full local verify failed on that single designed assertion, with 338 Android app tests and 1 failure.
+
+## [0.4.27] - Timezone-change receiver and commons-lang3 force (2026-12-29)
+
+### Added
+
+- **Timezone-change receiver** ([#217](https://github.com/weijia-89/toebeans/pull/217)): `TimezoneChangeReceiver` handles `ACTION_TIMEZONE_CHANGED` and re-materializes the 72-hour dose horizon in the new device zone, turning the reviewed `TimezoneChangeReceiverTest` from #215 green. The receiver is registered in the manifest with `exported="false"` and no new permission. `ACTION_TIME_CHANGED` (manual clock edits) remains open.
+
+### Security
+
+- **commons-lang3 3.18.0 buildscript force** ([#216](https://github.com/weijia-89/toebeans/pull/216)): clears Dependabot alert 76. The jar is buildscript-only and not on the app runtime classpath.
 
 ## [0.3.0] - Notification denial UX, History tab, rendered UI tests (2026-10)
 

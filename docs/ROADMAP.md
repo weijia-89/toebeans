@@ -5,7 +5,7 @@ A milestone names who can use the app without a broken path.
 This file is the canonical answer to what is feasible now.
 When a chat claim and this file disagree, this file wins.
 
-Last updated: 2026-12-28. Current milestone: Milestone 1.2.
+Last updated: 2026-12-29. Current milestone: Milestone 1.2.
 
 ## Milestone 1.2: Internal beta (current)
 
@@ -19,7 +19,7 @@ History: [#134](https://github.com/weijia-89/toebeans/pull/134) replaces the Pla
 | Item | Tier | Status |
 |---|---|---|
 | F-Droid tester channel for the operator and two private testers. Tutorial: `docs/fdroid-tester-tutorial.md`. This is Milestone 1.2's gate: the listing and the day-14 read both depend on it. This run does not publish a release. | n/a | blocked-operator-runtime |
-| Timezone-change receiver. No receiver handles `ACTION_TIMEZONE_CHANGED` or `ACTION_TIME_CHANGED`, so a phone zone or clock change leaves alarms on old instants until a reboot or a later save. The reviewed red test `TimezoneChangeReceiverTest` landed in [#215](https://github.com/weijia-89/toebeans/pull/215); implementation is in flight on branch `tz-receiver-impl`, unmerged. | vibe-dangerous | in flight, unmerged |
+| Clock-change receiver. `TimezoneChangeReceiver` handles `ACTION_TIMEZONE_CHANGED` and re-materializes the 72-hour dose horizon ([#217](https://github.com/weijia-89/toebeans/pull/217)); the reviewed test `TimezoneChangeReceiverTest` landed in [#215](https://github.com/weijia-89/toebeans/pull/215). `ACTION_TIME_CHANGED` (manual clock edits) is still unhandled, so a manual clock change leaves alarms on old instants until a reboot or a later save. | vibe-dangerous | blocked-operator-approval |
 | Stay-home schedule control. `AnchorMode.STAY_HOME_TZ` exists, but Schedule Create and the Unified Medication screen offer only `FOLLOW_PHONE` and `ELAPSED_INTERVAL`, so a stored home zone does not change `FOLLOW_PHONE` alarms. Spec may touch re-materialization. | vibe-dangerous | needs-spec |
 | Vet-visit repository and UI. `VetVisit`, `Vaccine`, and `VaccinationGiven` schema shipped in [#168](https://github.com/weijia-89/toebeans/pull/168), but no repository or owner-entry UI writes the tables. | vibe-safe | needs-spec |
 | F5a backup of vet tables. `BackupExport` is schema v3 and covers pets, medications, schedules, phases, and dose events; it omits `VetVisit`, `Vaccine`, and `VaccinationGiven`. | vibe-dangerous | needs-spec |
@@ -82,6 +82,7 @@ The drug-reference approval gate runs in `scripts/verify_before_push.sh` and in
 | Docs truth wave: repo describes shipped state, ADR-0019 folded in, stale public docs fixed, on-device vet assist rejected, F-Droid listing docs and licence token aligned | [#167](https://github.com/weijia-89/toebeans/pull/167), [#173](https://github.com/weijia-89/toebeans/pull/173), [#181](https://github.com/weijia-89/toebeans/pull/181), [#182](https://github.com/weijia-89/toebeans/pull/182), [#184](https://github.com/weijia-89/toebeans/pull/184) | 2026-11-22 |
 | Dependabot and hosted CI fixes: gradle/actions 6, gradle minor-patch groups, Guava 33.8.0-jre, setup-java 6, ktlint 15.0.0, Gradle 9.9.2 wrapper with refreshed pins, GNU-sed-portable self-tests | [#199](https://github.com/weijia-89/toebeans/pull/199), [#200](https://github.com/weijia-89/toebeans/pull/200), [#201](https://github.com/weijia-89/toebeans/pull/201), [#202](https://github.com/weijia-89/toebeans/pull/202), [#204](https://github.com/weijia-89/toebeans/pull/204), [#206](https://github.com/weijia-89/toebeans/pull/206), [#208](https://github.com/weijia-89/toebeans/pull/208), [#209](https://github.com/weijia-89/toebeans/pull/209), [#210](https://github.com/weijia-89/toebeans/pull/210), [#211](https://github.com/weijia-89/toebeans/pull/211) | 2026-11-30 to 2026-12-26 |
 | Gradle 9.9.3 wrapper, docs truth sync, and Add Pet create-path home timezone persistence (`PetEditViewModelHomeTimezoneTest` plus manual QA case `pet-create-home-timezone.md`) | [#212](https://github.com/weijia-89/toebeans/pull/212), [#213](https://github.com/weijia-89/toebeans/pull/213), [#214](https://github.com/weijia-89/toebeans/pull/214) | 2026-12-28 |
+| Timezone-change receiver for `ACTION_TIMEZONE_CHANGED`, reviewed `TimezoneChangeReceiverTest`, and commons-lang3 3.18.0 buildscript force for Dependabot alert 76 | [#215](https://github.com/weijia-89/toebeans/pull/215), [#216](https://github.com/weijia-89/toebeans/pull/216), [#217](https://github.com/weijia-89/toebeans/pull/217) | 2026-12-28 to 2026-12-29 |
 
 ## History
 
