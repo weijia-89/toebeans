@@ -124,14 +124,19 @@ Home timezone persistence shipped (PR
 [#170](https://github.com/weijia-89/toebeans/pull/170)), and Add Pet saves the
 home timezone typed on the create form (PR
 [#214](https://github.com/weijia-89/toebeans/pull/214)). `TimezoneChangeReceiver`
-handles `ACTION_TIMEZONE_CHANGED` and `ACTION_TIME_CHANGED` (manual clock edits)
-and re-materializes the 72-hour dose horizon (PR
-[#217](https://github.com/weijia-89/toebeans/pull/217)); the reviewed
-`TimezoneChangeReceiverTest` landed in PR
+handles `ACTION_TIMEZONE_CHANGED` (PR
+[#217](https://github.com/weijia-89/toebeans/pull/217)) and
+`ACTION_TIME_CHANGED` (manual clock edits, PR
+[#219](https://github.com/weijia-89/toebeans/pull/219)) and re-materializes the
+72-hour dose horizon. The reviewed `TimezoneChangeReceiverTest` landed in PR
 [#215](https://github.com/weijia-89/toebeans/pull/215), and
-`TimezoneChangeReceiverPolicyTest` covers the remaining receiver branches and
-manual clock-change handling. Stay-home schedule selection and first-pet
-onboarding remain open. The open list and blocker labels live in
+`TimezoneChangeReceiverPolicyTest` (PR
+[#219](https://github.com/weijia-89/toebeans/pull/219)) covers the remaining
+receiver branches and manifest contract. Stay-home schedule selection is
+approved in its
+[design note](docs/design/stay-home-schedule-control.md) and pending a
+test-first implementation slice; first-pet onboarding remains open. The open
+list and blocker labels live in
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install for testers
