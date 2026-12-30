@@ -49,13 +49,7 @@ import org.koin.androidx.compose.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun ScheduleCreateScreen(
-    // petId is part of the nav-graph route. The screen receives it for routing
-    // identity and consistency with sibling screens; the current schedule-
-    // creation flow keys off medicationId alone. When pet-scoped validation
-    // lands (verifying the medication actually belongs to this pet before
-    // saving), petId will be read here. Until then, suppress the warning
-    // rather than drop it from the signature.
-    @Suppress("UnusedParameter") petId: String,
+    petId: String,
     medicationId: String,
     editScheduleId: String? = null,
     onBack: () -> Unit,
@@ -68,13 +62,14 @@ public fun ScheduleCreateScreen(
     // Edit mode (S2): the route carries the schedule's own petId + medicationId, so
     // loadMedication() works unchanged; loadForEdit overwrites medicationId from the
     // schedule row and prefills dates + phases from storage.
-    LaunchedEffect(medicationId, editScheduleId) {
+    LaunchedEffect(petId, medicationId, editScheduleId) {
         if (editScheduleId == null) {
             viewModel.setMedicationId(medicationId)
         } else {
             viewModel.loadForEdit(editScheduleId)
         }
         viewModel.loadMedication()
+        viewModel.loadPet(petId)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -236,6 +231,12 @@ public fun ScheduleCreateScreen(
                             )
                         }
                     }
+                    HomeTimezoneAnchorOption(
+                        selected = state.anchorMode == AnchorMode.STAY_HOME_TZ,
+                        availability = state.homeTimezoneAvailability,
+                        homeTimezoneId = state.homeTimezoneId,
+                        onSelect = { viewModel.onAnchorModeChange(AnchorMode.STAY_HOME_TZ) },
+                    )
                     Row(
                         Modifier
                             .fillMaxWidth()

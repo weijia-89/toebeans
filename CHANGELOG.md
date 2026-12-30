@@ -5,6 +5,13 @@ Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). One section per
 large chunk of merged work.
 
+## [0.4.30] - Stay-home schedule control (2026-12-29)
+
+### Added
+
+- **Stay-home scheduling option**: Schedule Create and Add Medication show `Pet's home timezone` between Normal scheduling and Time-sensitive. A valid pet home zone shows `Dose times follow <zone id> even when your phone changes timezone`; missing and quarantined home zones disable the option with the approved helper copy. Selecting it persists `AnchorMode.STAY_HOME_TZ`, while new schedules keep `FOLLOW_PHONE` as the default.
+- **Home-zone validation and materialization**: both view models load the pet through `PetRepository` (wired explicitly in `AppModule`) and reject `STAY_HOME_TZ` without a non-null pet home zone before writing rows or alarms, with an inline form error naming the home timezone. Preflight and the first 72-hour materialization use the resolved zone; quarantined pets keep the paused message and materialize no new doses, and edit replaces only pending rows and alarms while preserving given, skipped, and missed history. The approved red tests from [#221](https://github.com/weijia-89/toebeans/pull/221) pass (15/15), and existing receiver and travel-mode contracts stay green. Verified on branch `feat/stay-home-schedule-control`; merges with its pull request.
+
 ## [0.4.29] - Stay-home schedule control red tests (2026-12-29)
 
 ### Added

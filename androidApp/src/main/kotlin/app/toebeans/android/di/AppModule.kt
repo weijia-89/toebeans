@@ -158,6 +158,7 @@ public val appModule =
                 doseEventRepository = get(),
                 scheduleCalculator = get(),
                 notificationActuator = get(),
+                petRepository = get(),
             )
         }
         viewModel {
@@ -168,6 +169,7 @@ public val appModule =
                 scheduleCalculator = get(),
                 notificationActuator = get(),
                 medicationNameIndex = get(),
+                petRepository = get(),
                 drugReferenceReader = get(),
             )
         }
