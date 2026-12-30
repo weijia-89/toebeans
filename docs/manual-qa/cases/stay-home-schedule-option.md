@@ -9,7 +9,7 @@
 3. Open the pet, tap Add medication, fill Name and Dose amount, choose a dose unit, and open the Schedule section.
 4. Look at the anchor options above Time-sensitive.
 5. Select `Pet's home timezone` and tap Save medication.
-6. Tap Back to the Pets tab, open the Med List tab, tap the medication's schedule row, tap Edit, and look at Scheduling mode.
+6. Return to the Pets tab, open the Med List tab, expand the medication's group, tap the schedule row, tap Edit, and check Scheduling mode.
 7. Create a second pet with Home timezone blank, open Add medication for it, and open the Schedule section.
 
 ## Expected result
