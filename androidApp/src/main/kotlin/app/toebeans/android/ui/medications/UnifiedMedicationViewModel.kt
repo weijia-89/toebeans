@@ -4,8 +4,14 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import app.toebeans.android.data.DrugReferenceReader
 import app.toebeans.android.data.EmptyDrugReferenceReader
+import app.toebeans.android.ui.schedule.HOME_TIMEZONE_MISSING_MESSAGE
+import app.toebeans.android.ui.schedule.HOME_TIMEZONE_QUARANTINE_MESSAGE
+import app.toebeans.android.ui.schedule.HomeTimezoneAvailability
 import app.toebeans.android.ui.schedule.MidnightStraddleDetection
 import app.toebeans.android.ui.schedule.PhaseDraft
+import app.toebeans.android.ui.schedule.StayHomeZoneResolution
+import app.toebeans.android.ui.schedule.homeTimezoneAvailabilityOf
+import app.toebeans.android.ui.schedule.resolveStayHomeZone
 import app.toebeans.core.data.DoseEventRepository
 import app.toebeans.core.data.MedicationNameIndexRepository
 import app.toebeans.core.data.MedicationRepository
@@ -23,7 +29,6 @@ import app.toebeans.core.scheduler.MalformedScheduleException
 import app.toebeans.core.scheduler.MaterializeHorizonRequest
 import app.toebeans.core.scheduler.ReminderRescheduler
 import app.toebeans.core.scheduler.ScheduleCalculator
-import app.toebeans.core.scheduler.TimeZonePolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,8 +39,6 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import kotlin.time.Duration.Companion.days
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -56,6 +59,8 @@ public data class UnifiedMedicationUiState(
             .date,
     public val endDate: LocalDate? = null,
     public val anchorMode: AnchorMode = AnchorMode.FOLLOW_PHONE,
+    public val homeTimezoneId: String? = null,
+    public val homeTimezoneAvailability: HomeTimezoneAvailability = HomeTimezoneAvailability.MISSING,
     public val startDateError: String? = null,
     public val endDateError: String? = null,
     public val phases: List<PhaseDraft> = listOf(blankPhaseDraft()),
@@ -86,12 +91,8 @@ public class UnifiedMedicationViewModel(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     private val petRepository: PetRepository? = null,
     private val drugReferenceReader: DrugReferenceReader = EmptyDrugReferenceReader,
-) : ViewModel(),
-    KoinComponent {
-    // See ScheduleCreateViewModel: AppModule does not inject the pet repository in this slice.
-    private val injectedPetRepository: PetRepository by inject()
-
-    private fun pets(): PetRepository? = petRepository ?: runCatching { injectedPetRepository }.getOrNull()
+) : ViewModel() {
+    private fun pets(): PetRepository? = petRepository
 
     public companion object {
         /**
@@ -107,6 +108,16 @@ public class UnifiedMedicationViewModel(
 
     public fun setPetId(petId: String) {
         _state.update { it.copy(petId = petId) }
+    }
+
+    public suspend fun loadPet() {
+        val pet = _state.value.petId?.let { id -> pets()?.getById(id) }
+        _state.update {
+            it.copy(
+                homeTimezoneId = pet?.homeTimezone,
+                homeTimezoneAvailability = homeTimezoneAvailabilityOf(pet),
+            )
+        }
     }
 
     public fun onNameChange(value: String) {
@@ -291,29 +302,21 @@ public class UnifiedMedicationViewModel(
 
             val medication = buildMedication(s, petId)
             val (schedule, phases) = newSchedulePayload(s, medication.id)
-
-            val preflightError = runPreflight(schedule, phases)
-            if (preflightError != null) {
-                _state.update { it.copy(formError = preflightError) }
+            val pet = pets()?.getById(petId)
+            val resolution = resolveStayHomeZone(schedule, pet, timeZone)
+            val validationError =
+                when (resolution) {
+                    StayHomeZoneResolution.MissingHomeTimezone -> HOME_TIMEZONE_MISSING_MESSAGE
+                    is StayHomeZoneResolution.Use -> runPreflight(schedule, phases, resolution.timeZone)
+                    StayHomeZoneResolution.Quarantined -> runPreflight(schedule, phases, timeZone)
+                }
+            if (validationError != null) {
+                _state.update { it.copy(formError = validationError) }
                 return null
             }
-
-            val pet = pets()?.getById(petId)
-            val resolved =
-                if (pet == null) {
-                    TimeZonePolicy.Resolution.Use(timeZone)
-                } else {
-                    TimeZonePolicy.resolve(schedule, pet, timeZone)
-                }
-            if (resolved == TimeZonePolicy.Resolution.Quarantined) {
+            if (resolution == StayHomeZoneResolution.Quarantined) {
                 Log.w("ToebeansHomeTimezone", "TZ_QUARANTINE_001")
-                _state.update {
-                    it.copy(
-                        formError =
-                            "New dose times for this pet are paused until its home timezone is repaired. " +
-                                "Existing alarms are unchanged.",
-                    )
-                }
+                _state.update { it.copy(formError = HOME_TIMEZONE_QUARANTINE_MESSAGE) }
                 return schedule.id
             }
 
@@ -332,7 +335,7 @@ public class UnifiedMedicationViewModel(
                         medicationId = medication.id,
                         doseEventRepository = doseEventRepository,
                         scheduleCalculator = scheduleCalculator,
-                        timeZone = (resolved as TimeZonePolicy.Resolution.Use).timeZone,
+                        timeZone = (resolution as StayHomeZoneResolution.Use).timeZone,
                         now = Clock.System.now(),
                     ),
                 )
@@ -467,14 +470,15 @@ public class UnifiedMedicationViewModel(
     internal fun runPreflight(
         schedule: Schedule,
         phases: List<SchedulePhase>,
+        zone: TimeZone = timeZone,
     ): String? {
-        val from = schedule.startDate.atStartOfDayIn(timeZone)
+        val from = schedule.startDate.atStartOfDayIn(zone)
         val to = from + DefaultScheduleCalculator.MAX_WINDOW_DAYS.days
         return try {
             scheduleCalculator.computeScheduledDoses(
                 schedule = schedule,
                 phases = phases,
-                timeZone = timeZone,
+                timeZone = zone,
                 fromInclusive = from,
                 toExclusive = to,
             )

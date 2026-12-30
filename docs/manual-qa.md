@@ -79,6 +79,7 @@ Cases already written in git history, pull request test plans, commit messages, 
 - [Existing installs keep FOLLOW_PHONE](manual-qa/cases/anchor-mode-default-follow-phone.md)
 - [DST spring-forward badge](manual-qa/cases/dst-spring-forward-badge.md)
 - [Time-sensitive anchor mode saves](manual-qa/cases/anchor-mode-elapsed-interval.md)
+- [Stay-home schedule option follows the pet home timezone](manual-qa/cases/stay-home-schedule-option.md)
 - [Elapsed interval has no DST badge](manual-qa/cases/elapsed-interval-no-dst-badge.md)
 - [One-week emulator DST dogfood](manual-qa/cases/dst-emulator-dogfood-week.md)
 - [Exact alarms off shows a Today banner](manual-qa/cases/exact-alarms-off-shows-banner.md)

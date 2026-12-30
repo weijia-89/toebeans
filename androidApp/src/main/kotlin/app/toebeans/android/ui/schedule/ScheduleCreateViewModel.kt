@@ -19,7 +19,6 @@ import app.toebeans.core.scheduler.MalformedScheduleException
 import app.toebeans.core.scheduler.MaterializeHorizonRequest
 import app.toebeans.core.scheduler.ReminderRescheduler
 import app.toebeans.core.scheduler.ScheduleCalculator
-import app.toebeans.core.scheduler.TimeZonePolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,8 +31,6 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import kotlin.time.Duration.Companion.days
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -58,14 +55,8 @@ public class ScheduleCreateViewModel(
     private val notificationActuator: NotificationActuator,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     private val petRepository: PetRepository? = null,
-) : ViewModel(),
-    KoinComponent {
-    // AppModule (out of this slice's scope) does not pass a pet repository yet. The lazy
-    // Koin fallback resolves only at materialization time, so direct unit-test construction
-    // keeps working without a running Koin container.
-    private val injectedPetRepository: PetRepository by inject()
-
-    private fun pets(): PetRepository? = petRepository ?: runCatching { injectedPetRepository }.getOrNull()
+) : ViewModel() {
+    private fun pets(): PetRepository? = petRepository
 
     private val _state =
         MutableStateFlow(
@@ -93,6 +84,16 @@ public class ScheduleCreateViewModel(
     public suspend fun loadMedication() {
         val id = _state.value.medicationId ?: return
         _state.update { it.copy(medication = medicationRepository.getById(id)) }
+    }
+
+    public suspend fun loadPet(petId: String) {
+        val pet = pets()?.getById(petId)
+        _state.update {
+            it.copy(
+                homeTimezoneId = pet?.homeTimezone,
+                homeTimezoneAvailability = homeTimezoneAvailabilityOf(pet),
+            )
+        }
     }
 
     /**
@@ -310,6 +311,13 @@ public class ScheduleCreateViewModel(
         }
 
         val (schedule, phases) = newSchedulePayload(s, medId)
+        val medication: Medication? = medicationRepository.getById(medId)
+        val pet: Pet? = medication?.petId?.let { pets()?.getById(it) }
+        val resolution = resolveStayHomeZone(schedule, pet, timeZone)
+        if (resolution == StayHomeZoneResolution.MissingHomeTimezone) {
+            _state.update { it.copy(formError = HOME_TIMEZONE_MISSING_MESSAGE) }
+            return null
+        }
 
         // Pre-flight the calculator across a representative window before persisting.
         // The Reminders/Today renderers run the same calculator at view-time; if it would
@@ -326,7 +334,12 @@ public class ScheduleCreateViewModel(
         // phaseOrder = idx in a dense sequence by construction. But running the full
         // calculator anyway keeps the preflight resilient to future refactors that might
         // let user-supplied phaseOrder values back into the form.
-        val preflightError = runPreflight(schedule, phases)
+        val preflightZone =
+            when (resolution) {
+                is StayHomeZoneResolution.Use -> resolution.timeZone
+                else -> timeZone
+            }
+        val preflightError = runPreflight(schedule, phases, preflightZone)
         if (preflightError != null) {
             _state.update { it.copy(formError = preflightError) }
             return null
@@ -335,7 +348,7 @@ public class ScheduleCreateViewModel(
         if (s.editingScheduleId != null) {
             clearPendingDosesForSchedule(s.editingScheduleId)
         }
-        upsertMaterializeAndSchedule(schedule, phases, medId)
+        upsertMaterializeAndSchedule(schedule, phases, medId, resolution)
         return schedule.id
     }
 
@@ -388,27 +401,19 @@ public class ScheduleCreateViewModel(
         schedule: Schedule,
         phases: List<SchedulePhase>,
         medicationId: String,
+        resolution: StayHomeZoneResolution,
     ) {
-        scheduleRepository.upsert(schedule, phases)
-        val medication: Medication? = medicationRepository.getById(medicationId)
-        val pet: Pet? = medication?.petId?.let { pets()?.getById(it) }
-        val resolved =
-            if (pet == null) {
-                TimeZonePolicy.Resolution.Use(timeZone)
-            } else {
-                TimeZonePolicy.resolve(schedule, pet, timeZone)
-            }
-        if (resolved == TimeZonePolicy.Resolution.Quarantined) {
-            Log.w("ToebeansHomeTimezone", "TZ_QUARANTINE_001")
-            _state.update {
-                it.copy(
-                    formError =
-                        "New dose times for this pet are paused until its home timezone is repaired. " +
-                            "Existing alarms are unchanged.",
-                )
-            }
+        if (resolution == StayHomeZoneResolution.MissingHomeTimezone) {
+            _state.update { it.copy(formError = HOME_TIMEZONE_MISSING_MESSAGE) }
             return
         }
+        scheduleRepository.upsert(schedule, phases)
+        if (resolution == StayHomeZoneResolution.Quarantined) {
+            Log.w("ToebeansHomeTimezone", "TZ_QUARANTINE_001")
+            _state.update { it.copy(formError = HOME_TIMEZONE_QUARANTINE_MESSAGE) }
+            return
+        }
+        val zone = (resolution as StayHomeZoneResolution.Use).timeZone
         val reminders =
             ReminderRescheduler.materializeHorizonForSchedule(
                 MaterializeHorizonRequest(
@@ -417,7 +422,7 @@ public class ScheduleCreateViewModel(
                     medicationId = medicationId,
                     doseEventRepository = doseEventRepository,
                     scheduleCalculator = scheduleCalculator,
-                    timeZone = (resolved as TimeZonePolicy.Resolution.Use).timeZone,
+                    timeZone = zone,
                     now = Clock.System.now(),
                 ),
             )
@@ -436,14 +441,15 @@ public class ScheduleCreateViewModel(
     internal fun runPreflight(
         schedule: Schedule,
         phases: List<SchedulePhase>,
+        zone: TimeZone = timeZone,
     ): String? {
-        val from = schedule.startDate.atStartOfDayIn(timeZone)
+        val from = schedule.startDate.atStartOfDayIn(zone)
         val to = from + DefaultScheduleCalculator.MAX_WINDOW_DAYS.days
         return try {
             scheduleCalculator.computeScheduledDoses(
                 schedule = schedule,
                 phases = phases,
-                timeZone = timeZone,
+                timeZone = zone,
                 fromInclusive = from,
                 toExclusive = to,
             )
@@ -520,6 +526,8 @@ public data class ScheduleCreateUiState(
     public val endDate: LocalDate? = null,
     public val phases: List<PhaseDraft>,
     public val anchorMode: AnchorMode = AnchorMode.FOLLOW_PHONE,
+    public val homeTimezoneId: String? = null,
+    public val homeTimezoneAvailability: HomeTimezoneAvailability = HomeTimezoneAvailability.MISSING,
     public val startDateError: String? = null,
     /**
      * Form-level error surfaced by the calculator pre-flight in [ScheduleCreateViewModel.save].

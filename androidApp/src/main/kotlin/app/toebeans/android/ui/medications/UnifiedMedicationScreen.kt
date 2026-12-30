@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.toebeans.android.ui.components.DatePickerField
 import app.toebeans.android.ui.components.PillBackground
+import app.toebeans.android.ui.schedule.HomeTimezoneAnchorOption
 import app.toebeans.android.ui.schedule.PhaseEditorCard
 import app.toebeans.core.model.AnchorMode
 import app.toebeans.core.model.DoseUnit
@@ -64,6 +65,7 @@ public fun UnifiedMedicationScreen(
 
     LaunchedEffect(petId) {
         viewModel.setPetId(petId)
+        viewModel.loadPet()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -301,6 +303,12 @@ public fun UnifiedMedicationScreen(
                                         )
                                     }
                                 }
+                                HomeTimezoneAnchorOption(
+                                    selected = state.anchorMode == AnchorMode.STAY_HOME_TZ,
+                                    availability = state.homeTimezoneAvailability,
+                                    homeTimezoneId = state.homeTimezoneId,
+                                    onSelect = { viewModel.onAnchorModeChange(AnchorMode.STAY_HOME_TZ) },
+                                )
                                 Row(
                                     Modifier
                                         .fillMaxWidth()

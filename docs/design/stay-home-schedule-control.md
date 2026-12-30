@@ -1,7 +1,7 @@
 # Stay-home schedule control design note
 
 Date: 2026-12-29
-Status: Approved for implementation (2026-12-29)
+Status: Implemented (2026-12-29)
 Related: [ADR-0007](../adr/0007-timezone-and-travel-mode.md), [ROADMAP](../ROADMAP.md)
 
 ## Problem
