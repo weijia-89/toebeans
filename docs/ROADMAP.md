@@ -19,7 +19,7 @@ History: [#134](https://github.com/weijia-89/toebeans/pull/134) replaces the Pla
 | Item | Tier | Status |
 |---|---|---|
 | F-Droid tester channel for the operator and two private testers. Tutorial: `docs/fdroid-tester-tutorial.md`. This is Milestone 1.2's gate: the listing and the day-14 read both depend on it. This run does not publish a release. | n/a | blocked-operator-runtime |
-| Stay-home schedule control. `AnchorMode.STAY_HOME_TZ` exists, but Schedule Create and the Unified Medication screen offer only `FOLLOW_PHONE` and `ELAPSED_INTERVAL`, so a stored home zone does not change `FOLLOW_PHONE` alarms. [Design note](design/stay-home-schedule-control.md) approved 2026-12-29: new schedules default to `FOLLOW_PHONE`, and Pet Edit keeps its explicit `Recalculate dose times` button. Test-first slice next. | vibe-dangerous | in flight, unmerged |
+| Stay-home schedule control. `AnchorMode.STAY_HOME_TZ` exists, but Schedule Create and the Unified Medication screen offer only `FOLLOW_PHONE` and `ELAPSED_INTERVAL`, so a stored home zone does not change `FOLLOW_PHONE` alarms. [Design note](design/stay-home-schedule-control.md) approved 2026-12-29: new schedules default to `FOLLOW_PHONE`, and Pet Edit keeps its explicit `Recalculate dose times` button. Test-as-spec red tests written (`StayHomeScheduleControlTest`, `StayHomeScheduleControlRenderTest`; 15 tests, 11 designed failures) and await operator review of test signatures and assertions before implementation. | vibe-dangerous | blocked-operator-approval |
 | Vet-visit repository and UI. `VetVisit`, `Vaccine`, and `VaccinationGiven` schema shipped in [#168](https://github.com/weijia-89/toebeans/pull/168), but no repository or owner-entry UI writes the tables. | vibe-safe | needs-spec |
 | F5a backup of vet tables. `BackupExport` is schema v3 and covers pets, medications, schedules, phases, and dose events; it omits `VetVisit`, `Vaccine`, and `VaccinationGiven`. | vibe-dangerous | needs-spec |
 | First-pet timezone onboarding. The onboarding screen is absent; product copy and G3 owner research are open. | vibe-safe | blocked-operator-product |
@@ -83,7 +83,7 @@ The drug-reference approval gate runs in `scripts/verify_before_push.sh` and in
 | Gradle 9.9.3 wrapper, docs truth sync, and Add Pet create-path home timezone persistence (`PetEditViewModelHomeTimezoneTest` plus manual QA case `pet-create-home-timezone.md`) | [#212](https://github.com/weijia-89/toebeans/pull/212), [#213](https://github.com/weijia-89/toebeans/pull/213), [#214](https://github.com/weijia-89/toebeans/pull/214) | 2026-12-28 |
 | Timezone-change receiver for `ACTION_TIMEZONE_CHANGED`, reviewed `TimezoneChangeReceiverTest`, and commons-lang3 3.18.0 buildscript force for Dependabot alert 76 | [#215](https://github.com/weijia-89/toebeans/pull/215), [#216](https://github.com/weijia-89/toebeans/pull/216), [#217](https://github.com/weijia-89/toebeans/pull/217) | 2026-12-28 to 2026-12-29 |
 | Manual clock-change handling for `TimezoneChangeReceiver` (`ACTION_TIME_CHANGED` / `android.intent.action.TIME_SET`), `TimezoneChangeReceiverPolicyTest`, and manifest contract | [#219](https://github.com/weijia-89/toebeans/pull/219) | 2026-12-29 |
-| Stay-home schedule control design note | [docs/design/stay-home-schedule-control.md](design/stay-home-schedule-control.md) | 2026-12-29 |
+| Stay-home schedule control design note | [docs/design/stay-home-schedule-control.md](design/stay-home-schedule-control.md), [#220](https://github.com/weijia-89/toebeans/pull/220) | 2026-12-29 |
 
 ## History
 

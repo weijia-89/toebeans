@@ -5,6 +5,12 @@ Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). One section per
 large chunk of merged work.
 
+## [0.4.29] - Stay-home schedule control red tests (2026-12-29)
+
+### Added
+
+- Test-as-spec red tests for the approved [stay-home schedule control design](docs/design/stay-home-schedule-control.md): `StayHomeScheduleControlTest` and `StayHomeScheduleControlRenderTest` pin the default `FOLLOW_PHONE` mode, home-zone persistence and materialization for both schedule forms, missing and quarantined home-zone error states with no pending rows or alarms, edit replacing pending rows while preserving given/skipped/missed history, and the rendered `Pet's home timezone` option with valid, missing, and quarantined helper copy. The targeted run has 15 tests with 11 designed failures and 4 passing characterization tests; `:androidApp:detekt :androidApp:ktlintCheck` exit 0. No production code, manifest, schema, or Gradle change; implementation starts only after operator review of test signatures and assertions.
+
 ## [0.4.0] - History shows every dose status (2026-11-08)
 
 ### Added
